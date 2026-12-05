@@ -176,7 +176,7 @@ input[readonly]{cursor:pointer}
   <div><p class="k">방 코드</p><div class="code"><b id="lCode">----</b><button class="btn" id="bCopy">초대하기</button></div>
    <div class="chars" id="chars2"></div><p class="cdesc" id="cdesc2"></p>
    <button class="btn pri wide" id="bReady">준비</button><button class="btn ghost" id="bLeave">나가기</button></div>
-  <div><p class="k" id="mapLbl">맵</p><div class="chars" id="maps2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 10px"></div><ul class="plist" id="lList"></ul>
+  <div><p class="k" id="mapLbl">맵</p><div class="chars" id="maps2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:4px 0 10px"></div><ul class="plist" id="lList"></ul><div class="row" id="aiRow"><button class="btn" id="bAddAI">AI 추가</button><button class="btn" id="bDelAI">AI 빼기</button></div>
    <p class="note" id="lNote">모두 준비하면 3초 뒤 출발해요.</p></div>
  </div>
 </section>
@@ -208,7 +208,7 @@ input[readonly]{cursor:pointer}
 </main>
 <div id="nickSheet" hidden><div class="card"><label>닉네임<input id="iNick2" maxlength="8" autocomplete="off" enterkeyhint="done"></label><button class="btn pri wide" id="nickOk">확인</button></div></div>
 
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -490,18 +490,25 @@ const att=[0,1,2,3].map(i=>{const e=newEnt({pw:.9+i*.025,lane:[-.6,.6,-.2,.3][i]
 let showK=null;onTrackBuilt=()=>att.forEach((a,i)=>placeGrid(a.e,i));
 const ITEMS={bst:'부스터',wb:'물풍선',ink:'먹물',mis:'미사일',shd:'실드'};
 const pres=()=>({n:me.n,x:+me.x.toFixed(2),z:+me.z.toFixed(2),h:+me.h.toFixed(3),vx:+me.vx.toFixed(2),vz:+me.vz.toFixed(2),d:+me.d.toFixed(1),ft:+me.ft.toFixed(2),dr:me.drift,bs:(me.bt>0||me.mb>0)?1:0,sp:me.spin>0?1:0,tr:me.trap>0?1:0,sh:me.sh>0?1:0,ch:myChi,st:me.st,rdy:me.rdy,rid:me.rid,acts:me.acts.map(a=>a.a),g:null});
+const BK=i=>'~~b'+i;let aiCount=0;
+function remUpd(key,q,now){let r=rem.get(key);if(!r){r={e:newEnt(),k:null,o:null,t:0,init:false};rem.set(key,r)}r.chg=false;
+ if(r.o!==q){r.chg=true;r.o=q;r.t=now;r.q={x:num(q.x),z:num(q.z),h:num(q.h),vx:clamp(num(q.vx),-60,60),vz:clamp(num(q.vz),-60,60)};r.chi=clamp(num(q.ch)|0,0,2);Object.assign(r.e,{cs:CHARS[r.chi],sh:q.sh?1:0,drift:num(q.dr),bt:q.bs?1:0,spin:q.sp?1:0,trap:q.tr?1:0,st:clamp(num(q.st),-1,1),d:num(q.d)})}return r}
+const btList=()=>{const live=bots.length&&T.rid&&me.rid===T.rid;if(live)return bots.map(b=>({n:b.n,ch:b.chi,x:+b.x.toFixed(2),z:+b.z.toFixed(2),h:+b.h.toFixed(3),vx:+b.vx.toFixed(2),vz:+b.vz.toFixed(2),d:+b.d.toFixed(1),ft:+b.ft.toFixed(2),dr:b.drift,bs:(b.bt>0||b.mb>0)?1:0,sp:b.spin>0?1:0,tr:b.trap>0?1:0,sh:b.sh>0?1:0,st:+(b.st||0).toFixed(2),rid:me.rid}));
+ return Array.from({length:aiCount},(_,i)=>({n:BOTN[i],ch:(i+1)%3,d:0,ft:0,rid:0}))};
 function players(now){
- if(mode==='solo')return[{peer:'a',mine:true,pr:pres()},...bots.map((b,i)=>({peer:'b'+i,mine:false,bot:b,pr:{n:b.n,d:b.d,ft:b.ft,rdy:true,rid:me.rid}}))];
+ if(mode==='solo')return[{peer:'a',mine:true,pr:pres()},...bots.map((b,i)=>({peer:BK(i),mine:false,bot:b,pr:{n:b.n,ch:b.chi,d:b.d,ft:b.ft,rdy:true,rid:me.rid}}))];
  const out=[];let hasMe=false;
  if(groom)for(const p of groom.peers()){if(p.kind!=='viewer')continue;if(p.sameTab){hasMe=true;out.push({peer:p.peer,mine:true,pr:pres()});continue}
-  const q=p.presence;if(!q||typeof q.n!=='string')continue;
-  let r=rem.get(p.peer);if(!r){r={e:newEnt(),k:null,o:null,t:0,init:false};rem.set(p.peer,r)}
-  if(r.o!==q){r.o=q;r.t=now;r.q={x:num(q.x),z:num(q.z),h:num(q.h),vx:clamp(num(q.vx),-60,60),vz:clamp(num(q.vz),-60,60)};r.chi=clamp(num(q.ch)|0,0,2);Object.assign(r.e,{cs:CHARS[r.chi],sh:q.sh?1:0,drift:num(q.dr),bt:q.bs?1:0,spin:q.sp?1:0,trap:q.tr?1:0,st:clamp(num(q.st),-1,1),d:num(q.d)});
-   if(Array.isArray(q.acts))for(const a of q.acts.slice(0,6)){if(!a||typeof a!=='object'||!ITEMS[a.k]||a.k==='bst')continue;const key=p.peer+':'+num(a.id);if(seenAct.has(key))continue;seenAct.set(key,now);
-    inbox.push({src:p.peer,a:{k:a.k,x:num(a.x),z:num(a.z),d:num(a.d),tgt:String(a.tgt||'').slice(0,64),rid:num(a.rid)}})}}
-  out.push({peer:p.peer,mine:false,rem:r,pr:{ch:r.chi,n:q.n.slice(0,8)||'레이서',d:num(q.d),ft:num(q.ft),rdy:q.rdy===true,rid:num(q.rid),g:q.g}})}
+  const q=p.presence;if(!q||typeof q.n!=='string'||p.peer[0]==='~')continue;const r=remUpd(p.peer,q,now);
+  if(r.chg&&Array.isArray(q.acts))for(const a of q.acts.slice(0,8)){if(!a||typeof a!=='object'||!ITEMS[a.k]||a.k==='bst')continue;const key=p.peer+':'+num(a.id);if(seenAct.has(key))continue;seenAct.set(key,now);
+   const src=typeof a.s==='string'&&/^~~b[0-2]$/.test(a.s)?a.s:p.peer;inbox.push({src,a:{k:a.k,x:num(a.x),z:num(a.z),d:num(a.d),tgt:String(a.tgt||'').slice(0,64),rid:num(a.rid)}})}
+  out.push({peer:p.peer,mine:false,rem:r,pr:{ch:r.chi,n:q.n.slice(0,8)||'레이서',d:num(q.d),ft:num(q.ft),rdy:q.rdy===true,rid:num(q.rid),g:q.g,bt:q.bt}})}
  if(!hasMe)out.push({peer:'~',mine:true,pr:pres()});
- out.sort((a,b)=>a.peer<b.peer?-1:1);return out}
+ out.sort((a,b)=>a.peer<b.peer?-1:1);
+ const host=out[0];
+ if(host&&host.mine){const live=bots.length&&T.rid&&me.rid===T.rid,n=live?bots.length:aiCount;for(let i=0;i<n;i++){const b=live?bots[i]:null;out.push({peer:BK(i),mine:false,bot:b,pr:b?{n:b.n,ch:b.chi,d:b.d,ft:b.ft,rdy:true,rid:me.rid}:{n:BOTN[i],ch:(i+1)%3,d:0,ft:0,rdy:true,rid:0}})}}
+ else if(host&&Array.isArray(host.pr.bt))host.pr.bt.slice(0,3).forEach((q,j)=>{if(!q||typeof q!=='object')return;const key=BK(j),r=remUpd(key,q,now);out.push({peer:key,mine:false,rem:r,pr:{ch:r.chi,n:String(q.n||'AI').slice(0,8),d:num(q.d),ft:num(q.ft),rdy:true,rid:num(q.rid)}})});
+ return out}
 function sanit(g){const ph=['lobby','cd','run','over'].includes(g.ph)?g.ph:'lobby';
  const res=Array.isArray(g.res)?g.res.slice(0,8).map(r=>({n:String(r&&r.n||'').slice(0,8),c:clamp(num(r&&r.c)|0,0,3),ft:num(r&&r.ft),d:num(r&&r.d),peer:String(r&&r.peer||'')})):null;
  return{ph,cd:num(g.cd),rid:num(g.rid),rt:num(g.rt),ff:num(g.ff),res,mp:clamp(num(g.mp)|0,0,MAPS.length-1)}}
@@ -514,12 +521,14 @@ function hostTick(dt,ps){const S=HT;
  if(rr.every(p=>p.pr.ft>0)||(S.ff&&S.rt-S.ff>25)||S.rt>420){S.res=order(rr).map(p=>({n:p.pr.n,c:ps.indexOf(p)%4,ft:p.pr.ft,d:Math.round(p.pr.d),peer:p.peer}));S.ph='over'}}
 function startLocal(){const idx=Math.max(0,lastPs.findIndex(p=>p.mine));Object.assign(me,{rid:T.rid,rdy:false,st:0,acts:[],cs:CHARS[myChi]});placeGrid(me,idx);meK=rebuild(meK,idx%4,'',myChi);lapPrev=0;rankPrev=0;
  missiles.forEach(m=>scene.remove(m.mesh));bombs.forEach(b=>scene.remove(b.mesh));missiles=[];bombs=[];for(const b of boxes)b.until=0;
- if(mode==='solo'){bots=BOTN.map((n,i)=>{const chi=(myChi+1+i)%3,b=newEnt({n,chi,cs:CHARS[chi],pw:[.95,.975,.99][i],lane:[.55,-.5,.1][i],sk:[.82,.9,.96][i]});placeGrid(b,i+1);return b});botK=botK.map((k,i)=>rebuild(k,i+1,BOTN[i],bots[i].chi))}}
+ const isH=lastPs[0]&&lastPs[0].mine,nb=mode==='solo'?3:(isH?aiCount:0),hum=lastPs.filter(p=>!p.peer.startsWith('~~b')).length;
+ bots=Array.from({length:nb},(_,i)=>{const n=BOTN[i],chi=mode==='solo'?(myChi+1+i)%3:(i+1)%3,b=newEnt({n,chi,cs:CHARS[chi],pw:[.95,.975,.99][i],lane:[.55,-.5,.1][i],sk:[.82,.9,.96][i]});placeGrid(b,hum+i);return b});
+ bots.forEach((b,i)=>{botK[i]=rebuild(botK[i],(hum+i)%4,b.n,b.chi)})}
 
 /* ---------- 아이템 ---------- */
 const misG=new T3.CylinderGeometry(.18,.18,1.4,8).rotateX(Math.PI/2),misM=LM(0xff3b3b),wbG=new T3.SphereGeometry(1,18,12);
-const allRunners=()=>{const L=[{key:myKey,e:me}];if(mode==='solo')bots.forEach((b,i)=>L.push({key:'b'+i,e:b}));else for(const p of lastPs)if(p.rem&&p.pr.rid===T.rid&&T.rid)L.push({key:p.peer,e:p.rem.e});return L};
-const entByKey=k=>k===myKey?me:(mode==='solo'&&k[0]==='b')?bots[+k.slice(1)]:rem.get(k)?.e;
+const allRunners=()=>{const L=[{key:myKey,e:me}];bots.forEach((b,i)=>L.push({key:BK(i),e:b}));if(mode!=='solo')for(const p of lastPs)if(p.rem&&p.pr.rid===T.rid&&T.rid)L.push({key:p.peer,e:p.rem.e});return L};
+const entByKey=k=>k===myKey?me:(k.startsWith('~~b')&&bots.length)?bots[+k.slice(3)]:rem.get(k)?.e;
 function roll(e){const L=allRunners(),n=L.length,pos=L.filter(o=>o.e!==e&&o.e.d>e.d).length;
  const w=n<2?{bst:40,wb:25,ink:10,mis:10,shd:15}:pos===0?{bst:25,wb:40,ink:15,mis:5,shd:15}:pos===n-1?{bst:35,wb:10,ink:15,mis:30,shd:10}:{bst:25,wb:20,ink:20,mis:25,shd:10};
  let r=Math.random()*100;for(const k in w){r-=w[k];if(r<=0)return k}return 'bst'}
@@ -528,11 +537,11 @@ function fire(e,key,k){const a={id:(Math.random()*1e9)|0,k,rid:me.rid};
  if(k==='wb'){const j=(e.idx+26)%N,off=clamp((e.x-X[e.idx])*RX[e.idx]+(e.z-Z[e.idx])*RZ[e.idx],-5,5);a.x=+(X[j]+RX[j]*off).toFixed(2);a.z=+(Z[j]+RZ[j]*off).toFixed(2)}
  if(k==='ink')a.d=+e.d.toFixed(1);
  if(k==='mis'){const L=allRunners().filter(o=>o.e!==e&&!o.e.ft);const ah=L.filter(o=>o.e.d>e.d).sort((p,q)=>p.e.d-q.e.d)[0]||L.filter(o=>o.e.d<=e.d).sort((p,q)=>q.e.d-p.e.d)[0];if(!ah){if(key===myKey)toast('노릴 상대가 없어요');return}a.tgt=ah.key}
- if(key===myKey&&groom){me.acts.push({a,t:performance.now()})}
+ if(groom&&(key===myKey||key.startsWith('~~b'))){if(key!==myKey)a.s=key;me.acts.push({a,t:performance.now()})}
  applyAct(a,key)}
 function applyAct(a,src){const se=entByKey(src);
  if(a.k==='wb'){const mesh=new T3.Mesh(wbG,bubM);mesh.scale.setScalar(.6);scene.add(mesh);bombs.push({x0:se?se.x:a.x,z0:se?se.z:a.z,x:a.x,z:a.z,t:0,mesh,src});sfx('throw')}
- if(a.k==='ink'){sfx('ink');if(src!==myKey&&me.rid===T.rid&&T.ph==='run'&&!me.ft&&me.d>a.d){if(me.sh>0){me.sh=0;toast('실드로 먹물을 막았어요!')}else inkMe()}if(mode==='solo')bots.forEach((b,i)=>{if('b'+i!==src&&b.d>a.d){if(b.sh>0)b.sh=0;else b.ink=3}})}
+ if(a.k==='ink'){sfx('ink');if(src!==myKey&&me.rid===T.rid&&T.ph==='run'&&!me.ft&&me.d>a.d){if(me.sh>0){me.sh=0;toast('실드로 먹물을 막았어요!')}else inkMe()}bots.forEach((b,i)=>{if(BK(i)!==src&&b.d>a.d){if(b.sh>0)b.sh=0;else b.ink=3}})}
  if(a.k==='mis'){if(!se)return;const mesh=new T3.Mesh(misG,misM);mesh.position.set(se.x,1.2,se.z);scene.add(mesh);missiles.push({tgt:a.tgt,t:0,dur:1.5,mesh,fx:se.x,fz:se.z});sfx('mis');}}
 let inkT=0;
 function inkMe(){const el=$('#ink');let bg=[];for(let i=0;i<7;i++){const x=10+Math.random()*80,y=15+Math.random()*60,r=12+Math.random()*16;bg.push(`radial-gradient(circle at ${x}% ${y}%,rgba(20,10,30,.95) 0,rgba(20,10,30,.95) ${r}%,rgba(20,10,30,0) ${r+6}%)`)}el.style.background=bg.join(',');inkT=3.5;toast('먹물을 뒤집어썼어요!')}
@@ -549,7 +558,7 @@ function updItems(dt,now){
  for(let i=bombs.length-1;i>=0;i--){const b=bombs[i];b.t+=dt;
   if(b.t<.6){const f=b.t/.6;b.mesh.position.set(b.x0+(b.x-b.x0)*f,1+Math.sin(f*Math.PI)*4,b.z0+(b.z-b.z0)*f);continue}
   const s=Math.min(1.15,.6+(b.t-.6)*3);b.mesh.scale.setScalar(s*2.1);b.mesh.position.set(b.x,1.6+Math.sin(now/300)*.15,b.z);
-  let hit=null;const cand=[];if(me.rid===T.rid&&T.ph==='run')cand.push({e:me,mine:true,key:myKey});if(mode==='solo')bots.forEach((bb,j)=>cand.push({e:bb,key:'b'+j}));
+  let hit=null;const cand=[];if(me.rid===T.rid&&T.ph==='run')cand.push({e:me,mine:true,key:myKey});bots.forEach((bb,j)=>cand.push({e:bb,key:BK(j)}));
   for(const c of cand)if(c.key!==b.src&&c.e.trap<=0&&!c.e.ft&&(c.e.x-b.x)**2+(c.e.z-b.z)**2<6.5){hit=c;break}
   if(hit){burst(b.x,1.5,b.z,0x9fe0ff,12);if(hit.e.sh>0){hit.e.sh=0;if(hit.mine)toast('실드로 물풍선을 막았어요!')}else{hit.e.trap=1.7*(hit.e.cs||CHARS[0]).rec;hit.e.drift=0;if(hit.mine){sfx('splash');toast('물풍선에 갇혔어요!')}}}
   if(hit||b.t>10){scene.remove(b.mesh);bombs.splice(i,1)}}
@@ -567,26 +576,29 @@ const fmt=s=>{const m=Math.floor(s/60),r=s-m*60;return m+':'+(r<10?'0':'')+r.toF
 const setNet=m=>{$('#net').textContent=m};
 function nick(){me.n=($('#iNick').value.trim()||'레이서'+Math.floor(Math.random()*90+10)).slice(0,8);try{localStorage.setItem('dr-nick',me.n)}catch(e){}}
 function resetSession(){Object.assign(me,{rid:0,rdy:false,ft:0,acts:[]});HT=T0();T=T0();wasHost=false;for(const r of rem.values())if(r.k)scene.remove(r.k.g);rem.clear();bots=[];overFor=-1}
-/* ---------- 직접 연결(P2P) — 일반 웹사이트에 올렸을 때 ---------- */
-let PEER_OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
-function p2pAdapter(peer,isHost,conn){const myId=peer.id,map=new Map(),conns=new Set();let mine={};const A={lost:false};
- if(isHost)peer.on('connection',c=>{conns.add(c);c.on('data',m=>{if(m&&m.t==='p'&&m.d&&typeof m.d==='object'&&!Array.isArray(m.d))map.set(c.peer,{p:m.d,t:performance.now()})});const rm=()=>{conns.delete(c);map.delete(c.peer)};c.on('close',rm);c.on('error',rm)});
- else{A.rx=performance.now();conn.on('data',m=>{if(!m||m.t!=='a'||!Array.isArray(m.l))return;const now=performance.now(),seen=new Set();A.rx=now;for(const it of m.l.slice(0,8)){if(!Array.isArray(it))continue;const id=it[0],p=it[1];if(typeof id!=='string'||id===myId||!p||typeof p!=='object')continue;map.set(id,{p,t:now});seen.add(id)}for(const id of[...map.keys()])if(!seen.has(id))map.delete(id)});
-  const lost=()=>{A.lost=true};conn.on('close',lost);conn.on('error',lost)}
- peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
- A.peers=()=>{const out=[{peer:myId,kind:'viewer',sameTab:true,presence:mine}];for(const [id,v] of map)out.push({peer:id,kind:'viewer',sameTab:false,presence:v.p});return out};
- A.presence=pr=>{mine=pr;if(isHost){const now=performance.now();for(const [id,v] of map)if(now-v.t>8000)map.delete(id);const l=[[myId,pr]];for(const [id,v] of map)l.push([id,v.p]);for(const c of conns)if(c.open)c.send({t:'a',l})}else if(conn.open)conn.send({t:'p',d:pr});return Promise.resolve()};
- A.leave=()=>{try{peer.destroy()}catch(e){}return Promise.resolve()};return A}
-function p2pEnter(code,create){return new Promise((res,rej)=>{const base='drrush-'+code.toLowerCase(),id=create?base+'-0':base+'-1'+Math.random().toString(36).slice(2,8);
- let peer;try{peer=new Peer(id,PEER_OPTS)}catch(e){rej(new Error('net'));return}
- let done=false;const fail=m=>{if(done)return;done=true;clearTimeout(tm);try{peer.destroy()}catch(e){}rej(new Error(m))};const tm=setTimeout(()=>fail('timeout'),15000);
- peer.on('error',e=>{const ty=e&&e.type;fail(ty==='unavailable-id'?'taken':ty==='peer-unavailable'?'noroom':'net')});
- peer.on('open',()=>{if(create){done=true;clearTimeout(tm);res(p2pAdapter(peer,true,null))}else{const c=peer.connect(base+'-0',{reliable:true});c.on('open',()=>{if(done)return;done=true;clearTimeout(tm);res(p2pAdapter(peer,false,c))});c.on('error',()=>fail('net'))}})})}
+/* ---------- 온라인(중계 서버 경유) — 일반 웹사이트에 올렸을 때 ---------- */
+let BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+function mqAdapter(c,base,myId,creator){const map=new Map(),pre=base+'p/';let mine={},hostOnce=false;const A={lost:false};
+ c.on('message',(topic,buf)=>{if(!topic.startsWith(pre))return;const id=topic.slice(pre.length);if(!id||id===myId||id.length>24)return;let p;try{p=JSON.parse(buf.toString())}catch(e){return}
+  if(!p||typeof p!=='object'||Array.isArray(p))return;if(p.bye){map.delete(id);return}map.set(id,{p,t:performance.now()});if(id[0]==='0')hostOnce=true});
+ const prune=()=>{const now=performance.now();for(const [id,v] of map)if(now-v.t>6000)map.delete(id)};
+ A.hostSeen=()=>{prune();for(const id of map.keys())if(id[0]==='0')return true;return false};
+ A.hostGone=()=>!creator&&hostOnce&&!A.hostSeen();
+ A.peers=()=>{prune();const out=[{peer:myId,kind:'viewer',sameTab:true,presence:mine}];for(const [id,v] of map)out.push({peer:id,kind:'viewer',sameTab:false,presence:v.p});return out};
+ A.presence=pr=>{mine=pr;if(c.connected)try{c.publish(pre+myId,JSON.stringify(pr),{qos:0})}catch(e){}return Promise.resolve()};
+ A.leave=()=>{try{c.publish(pre+myId,'{"bye":1}');c.end(false)}catch(e){}return Promise.resolve()};return A}
+function mqEnter(code,create){return new Promise((res,rej)=>{const myId=(create?'0':'1')+Math.random().toString(36).slice(2,10),base='drrush/v2/'+code.toLowerCase()+'/';let bi=0,noroom=false;
+ const next=()=>{if(bi>=BROKERS.length){rej(new Error(noroom?'noroom':'net'));return}const url=BROKERS[bi++];let c,ok=false;
+  try{c=mqtt.connect(url,{clientId:'dr_'+myId+'_'+bi,clean:true,connectTimeout:6000,reconnectPeriod:2000,keepalive:20})}catch(e){next();return}
+  let gone=false;const fail=()=>{if(ok||gone)return;gone=true;clearTimeout(to);try{c.end(true)}catch(e){}next()};const to=setTimeout(fail,7000);c.on('error',()=>{});c.on('close',fail);
+  c.on('connect',()=>{if(ok)return;ok=true;clearTimeout(to);c.subscribe(base+'p/+',{qos:0},err=>{if(err){try{c.end(true)}catch(e){}next();return}
+   const A=mqAdapter(c,base,myId,create);if(create){res(A);return}
+   const t0=performance.now(),iv=setInterval(()=>{if(A.hostSeen()){clearInterval(iv);res(A)}else if(performance.now()-t0>4500){clearInterval(iv);noroom=true;try{c.end(true)}catch(e){}next()}},150)})})};next()})}
 const inviteUrl=c=>location.origin+location.pathname+'#'+c;
 async function enter(c,create){nick();
  if(NET==='claude'){setNet('방에 들어가는 중…');try{groom=await room.join('dr-'+c.toLowerCase())}catch(e){groom=null;setNet('방에 들어가지 못했어요. 잠시 후 다시 시도해 주세요.');return}}
  else if(NET==='p2p'){setNet(create?'방을 만드는 중…':'방에 연결하는 중…');let tries=0;
-  for(;;){try{groom=await p2pEnter(c,create);break}catch(e){const m=e.message;if(m==='taken'&&create&&tries++<4){c=newCode();continue}groom=null;
+  for(;;){try{groom=await mqEnter(c,create);break}catch(e){const m=e.message;if(m==='taken'&&create&&tries++<4){c=newCode();continue}groom=null;
    setNet(m==='noroom'?'그 코드의 방을 찾을 수 없어요. 코드를 확인해 주세요.':m==='taken'?'방을 만들지 못했어요. 다시 눌러 주세요.':'연결에 실패했어요. 네트워크를 확인하고 다시 시도해 주세요.');return}}}
  else{setNet('온라인 연결을 쓸 수 없어요. AI와 대결은 할 수 있어요.');return}
  resetSession();code=c;mode='room';setT($('#lCode'),c);setNet('');
@@ -612,6 +624,9 @@ $('#bSolo').onclick=()=>{audioOn();setMap(selMap);$('#sMap').hidden=false};
 $('#mapCancel').onclick=()=>{$('#sMap').hidden=true};
 $('#mapGo').onclick=()=>{$('#sMap').hidden=true;goFull();nick();resetSession();mode='solo';me.rdy=true};
 $('#bReady').onclick=()=>{me.rdy=!me.rdy};$('#bAgain').onclick=()=>{me.rdy=!me.rdy};
+const humanCount=()=>lastPs.filter(p=>!p.peer.startsWith('~~b')).length;
+$('#bAddAI').onclick=()=>{if(aiCount<3&&humanCount()+aiCount<4)aiCount++;else toast('최대 4명까지예요')};
+$('#bDelAI').onclick=()=>{aiCount=Math.max(0,aiCount-1)};
 $('#bLeave').onclick=leave;$('#bLeave2').onclick=leave;$('#mQuit').onclick=leave;
 $('#menuBtn').onclick=()=>{audioOn();toggleMenu()};$('#mClose').onclick=toggleMenu;
 $('#mMusic').onclick=()=>{audioOn();setMusic(!musicOn)};$('#mSfx').onclick=()=>{audioOn();setSfx(!sfxOn)};
@@ -623,13 +638,13 @@ document.addEventListener('pointerdown',()=>audioOn(),{once:true});
 $('#bCreate').disabled=$('#bJoin').disabled=true;
 (async()=>{const framed=window.self!==window.top;let r=null;
  if(framed){for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(z=>setTimeout(z,100));try{r=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){r=null}}
- if(r){room=r;NET='claude'}else if(window.Peer&&!framed)NET='p2p';
+ if(r){room=r;NET='claude'}else if(window.mqtt&&!framed)NET='p2p';
  const inv=$('#iCode').value?' 초대받은 방 코드가 들어가 있어요. 「참가」를 누르세요.':'';
  setNet(NET==='claude'?'온라인 준비 완료 — 방을 만들고 코드를 친구에게 알려주세요.':NET==='p2p'?'온라인 준비 완료 — 로그인 없이 링크로 같이 할 수 있어요.'+inv:'온라인 연결을 쓸 수 없어요. AI와 대결은 할 수 있어요.');
  $('#bCreate').disabled=$('#bJoin').disabled=NET==='none'})();
 function lobbyUI(ps){const ul=$('#lList');ul.textContent='';
- ps.forEach((p,i)=>{const li=document.createElement('li'),sw=document.createElement('span'),nm=document.createElement('span'),st=document.createElement('span');sw.className='sw';sw.style.background=PCSS[i%4];nm.className='nm';nm.textContent=p.pr.n+(p.mine?' (나)':'')+(i===0?' · 방장':'');st.className='st'+(p.pr.rdy?' ok':'');st.textContent=p.pr.rdy?'준비 완료':'대기';li.append(sw,nm,st);ul.append(li)});
- setT($('#bReady'),me.rdy?'준비 취소':'준비');$('#maps2').querySelectorAll('.chip').forEach((b,k)=>b.classList.toggle('on',k===T.mp));setT($('#mapLbl'),'맵 — '+MAPS[T.mp].d+(ps[0]&&ps[0].mine?'':' (방장이 골라요)'))}
+ ps.forEach((p,i)=>{const li=document.createElement('li'),sw=document.createElement('span'),nm=document.createElement('span'),st=document.createElement('span');sw.className='sw';sw.style.background=PCSS[i%4];nm.className='nm';nm.textContent=p.pr.n+(p.mine?' (나)':'')+(i===0?' · 방장':'')+(p.peer.startsWith('~~b')?' · AI':'');st.className='st'+(p.pr.rdy?' ok':'');st.textContent=p.pr.rdy?'준비 완료':'대기';li.append(sw,nm,st);ul.append(li)});
+ setT($('#bReady'),me.rdy?'준비 취소':'준비');$('#aiRow').hidden=!(ps[0]&&ps[0].mine);$('#maps2').querySelectorAll('.chip').forEach((b,k)=>b.classList.toggle('on',k===T.mp));setT($('#mapLbl'),'맵 — '+MAPS[T.mp].d+(ps[0]&&ps[0].mine?'':' (방장이 골라요)'))}
 function overUI(){const r=T.res||[],myPeer=lastPs.find(p=>p.mine)?.peer,body=$('#oBody');body.textContent='';let pos=0;
  r.forEach((x,i)=>{const mine=x.peer===myPeer;if(mine)pos=i+1;const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td'),c=document.createElement('td');
   a.className='p';a.textContent=i+1;a.style.color=PCSS[x.c];b.textContent=x.n+(mine?' (나)':'');if(mine)b.style.fontWeight='700';c.className='r num';
@@ -666,14 +681,14 @@ function follow(e,dt,boost){if(!camInit){camH=e.h;camInit=true}camH+=wrapA(e.h-c
  look.set(e.x+Math.sin(e.h)*5,1.5,e.z+Math.cos(e.h)*5);cam.lookAt(look);
  const v=Math.hypot(e.vx,e.vz),fv=baseFov+(boost?12:0)+v*.12;cam.fov+=(fv-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix()}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
- if(groom&&groom.rx&&now-groom.rx>6000)groom.lost=true;
+ if(groom&&groom.hostGone&&groom.hostGone())groom.lost=true;
  if(groom&&groom.lost){leave();setNet('방장과 연결이 끊겨서 방이 닫혔어요.')}
  const ps=players(now);lastPs=ps;buildTrack(mode==='title'?selMap:T.mp);myKey=(ps.find(p=>p.mine)||{}).peer||'a';
  let race=false,inRace=false,running=false,spect=false,runners=[];
  if(mode!=='title'){
   const host=ps[0],isHost=host.mine;
   if(isHost&&!wasHost)HT=JSON.parse(JSON.stringify(T));wasHost=isHost;
-  if(isHost){hostTick(dt,ps);T=HT}else if(host.pr.g&&typeof host.pr.g==='object')T=sanit(host.pr.g);
+  if(isHost){if(mode==='room')aiCount=Math.min(aiCount,Math.max(0,4-ps.filter(p=>!p.peer.startsWith('~~b')).length));hostTick(dt,ps);T=HT}else if(host.pr.g&&typeof host.pr.g==='object')T=sanit(host.pr.g);
   if(T.ph==='cd'&&me.rid!==T.rid&&me.rdy)startLocal();
   race=T.ph!=='lobby';inRace=race&&me.rid===T.rid;running=T.ph==='run'&&inRace;spect=(T.ph==='cd'||T.ph==='run')&&!inRace;if(spect)me.rdy=true;
   runners=ps.filter(p=>T.rid&&p.pr.rid===T.rid);
@@ -688,14 +703,14 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
   const ai=me.ft>0||T.ph==='over';const inp=ai?botInp(Object.assign(me,{lane:.3,sk:.9}),t,dt):input();if(ai)inp.boost=false;phys(me,dt,inp,true);
   if(running&&!me.ft){pickBoxes(me,true,now);if(me.use)fire(me,myKey,me.use)}
   for(const p of runners)if(p.rem)collide(me,p.rem.e,false,true);
-  bots.forEach((b,i)=>{phys(b,dt,botInp(b,t,dt),false);if(T.ph==='run'&&!b.ft){pickBoxes(b,false,now);if(b.use)fire(b,'b'+i,b.use)}collide(me,b,true,true)});
+  bots.forEach((b,i)=>{phys(b,dt,botInp(b,t,dt),false);if(T.ph==='run'&&!b.ft){pickBoxes(b,false,now);if(b.use)fire(b,BK(i),b.use)}collide(me,b,true,true)});
   for(let i=0;i<bots.length;i++)for(let j=i+1;j<bots.length;j++)collide(bots[i],bots[j],true,false);
  }else input();
  if(!race&&mode!=='title'){for(const a of att)phys(a.e,dt,botInp(a.e,t,dt),false);for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)collide(att[i].e,att[j].e,true,false);for(const a of att)a.e.items=[]}
  updItems(dt,now);
  for(const a of att){if(race||mode==='title')a.k.g.visible=false;else drawKart(a.k,a.e,dt)}
  if(inRace)drawKart(meK,me,dt);else meK.g.visible=false;
- botK.forEach((k,i)=>{if(race&&mode==='solo'&&bots[i])drawKart(k,bots[i],dt);else k.g.visible=false});
+ botK.forEach((k,i)=>{if(race&&bots[i])drawKart(k,bots[i],dt);else k.g.visible=false});
  const seen=new Set();
  for(const p of ps){if(!p.rem)continue;seen.add(p.peer);const r=p.rem,ci=ps.indexOf(p)%4;
   r.k=rebuild(r.k,ci,p.pr.n,r.chi||0);
@@ -730,7 +745,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
   if(showHud){const od=order(runners.map(p=>({p,pr:p.mine?{ft:me.ft,d:me.d}:p.pr})));
    const pos=od.findIndex(o=>o.p.mine)+1;if(inRace){setT($('#hRank'),String(pos));setT($('#hOf'),'/'+od.length);if(rankPrev&&pos<rankPrev&&T.ph==='run'&&!me.ft)toast('추월! '+pos+'위');rankPrev=pos}
    const dots=[];for(const p of runners){const i=ps.indexOf(p),e=p.mine?me:p.rem?p.rem.e:p.bot;if(e)dots.push({x:e.x,z:e.z,c:PCSS[i%4],me:p.mine})}dots.sort((a,b)=>a.me-b.me);drawMini(dots)}}
- if(groom){sendAcc+=dt;if(sendAcc>.066){sendAcc=0;const pr=pres();pr.g=ps[0]&&ps[0].mine?HT:null;groom.presence(pr).catch(()=>{})}}
+ if(groom){sendAcc+=dt;if(sendAcc>(NET==='p2p'?.09:.066)){sendAcc=0;const pr=pres(),amH=ps[0]&&ps[0].mine;pr.g=amH?HT:null;pr.bt=amH?btList():null;groom.presence(pr).catch(()=>{})}}
  R.render(scene,cam);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 }
