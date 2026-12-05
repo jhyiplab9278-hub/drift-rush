@@ -135,6 +135,32 @@ td.r,th.r{text-align:right;white-space:nowrap}
 td.p{font:700 18px "Chakra Petch",sans-serif;font-style:italic;width:40px}
 .score{font:400 clamp(40px,12vw,56px)/1.05 "Black Han Sans",sans-serif;color:var(--y);margin-top:2px}
 .two{display:grid;gap:0 18px}
+.chars.pics .chip{grid-template-columns:40px minmax(0,1fr);justify-items:start;align-items:center;column-gap:6px;padding:0 6px;text-align:left;height:52px}
+.chars.pics .chip img{grid-row:1/span 2;width:40px;height:34px;object-fit:contain;border-radius:6px}
+.chars.pics .chip b,.chars.pics .chip small{grid-column:2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chars.maps{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.chars.maps .chip img{width:46px;height:30px;object-fit:cover}
+.chars.maps .chip{grid-template-columns:46px minmax(0,1fr)}
+.chars.maps.big .chip{grid-template-columns:1fr;justify-items:center;text-align:center;height:auto;padding:6px}
+.chars.maps.big .chip img{grid-row:auto;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:8px}
+.chars.maps.big .chip b,.chars.maps.big .chip small{grid-column:1}
+#sLobby{grid-template-columns:minmax(0,340px) minmax(0,1fr);place-items:center stretch;gap:16px}
+.lpanel{width:100%;padding:10px 12px;max-height:100%;overflow:auto}
+.lpanel .chars{margin-top:6px}.lpanel .chars.pics .chip{height:44px}.lpanel .chars.maps .chip img{height:26px}
+.lpanel .btn.pri{height:42px}
+body.land .chars.maps.big{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body.land #sMap .card{width:min(600px,100%)}
+.lpanel .code{margin:0}.lpanel .code b{font-size:30px}.lpanel .code .btn{height:38px}
+.lpanel .k{margin-top:6px}
+.row.three{grid-template-columns:1fr 1fr 1fr;margin-top:8px}.row.three .btn{height:38px;padding:0 6px;font-size:14px}
+.lpanel .btn.pri{margin-top:8px}
+.lside{align-self:start;justify-self:end;width:min(330px,100%);text-align:right}
+.lmap{font:400 clamp(26px,4.4vw,40px)/1.1 "Black Han Sans",sans-serif;color:#fff;-webkit-text-stroke:1.5px #1b2550;text-shadow:0 4px 0 #1b2550;margin-bottom:8px}
+.lmap small{display:block;font:700 13px "Noto Sans KR",sans-serif;-webkit-text-stroke:0;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.lside .plist{background:rgba(14,22,46,.7);border-radius:14px;border:1px solid var(--line);padding:2px 10px;text-align:left}
+.plist .pi{width:30px;height:24px;object-fit:contain;flex:none}
+body.land #sLobby .lpanel .note{display:none}
+@media (max-aspect-ratio:1/1){#sLobby{grid-template-columns:1fr;place-items:start stretch}.lside{justify-self:stretch;width:100%;text-align:left;order:-1}}
 .chars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .chip{height:50px;border-radius:12px;border:2px solid var(--line);background:rgba(255,255,255,.08);display:grid;align-content:center;justify-items:center;line-height:1.15;cursor:pointer;padding:0 4px}
 .chip b{font-size:15px}.chip small{font-size:11px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -148,7 +174,7 @@ body.land .logo{align-self:start;padding-top:4px}
 body.land .two{grid-template-columns:minmax(0,270px) minmax(0,1fr);align-items:start}
 body.land #sLobby .card,body.land #sOver .card,body.land #sMenu .card{width:min(700px,100%)}
 body.land .score{font-size:46px}
-body.land #sLobby .plist li{padding:6px 2px}body.land #sLobby .card{padding:14px 18px}
+body.land #sLobby .plist li{padding:6px 2px}
 .padv{font:700 40px/48px "Chakra Petch",sans-serif;font-style:italic;letter-spacing:.3em;text-align:center;min-height:48px;color:var(--y)}
 .pad{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:8px}
 .pad button{height:40px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.1);font:700 16px "Chakra Petch",sans-serif;cursor:pointer}
@@ -160,7 +186,7 @@ input[readonly]{cursor:pointer}
  <div class="logo"><h1>드리프트<br>러시</h1></div>
  <div class="card">
   <label>닉네임<input id="iNick" maxlength="8" placeholder="예: 재호" autocomplete="off"></label>
-  <div class="chars" id="chars"></div><p class="cdesc" id="cdesc"></p>
+  <div class="chars pics" id="chars"></div><p class="cdesc" id="cdesc"></p>
   <div class="row"><button class="btn pri" id="bCreate">방 만들기</button><button class="btn" id="bSolo">AI와 대결</button></div>
   <div class="row join"><input id="iCode" maxlength="4" placeholder="방 코드" autocomplete="off" aria-label="방 코드"><button class="btn" id="bJoin">참가</button></div>
   <p class="note" id="net">온라인 연결 확인 중…</p>
@@ -174,13 +200,15 @@ input[readonly]{cursor:pointer}
 </section>
 
 <section class="scr" id="sLobby" hidden>
- <div class="card two">
-  <div><p class="k">방 코드</p><div class="code"><b id="lCode">----</b><button class="btn" id="bCopy">초대하기</button></div>
-   <div class="chars" id="chars2"></div><p class="cdesc" id="cdesc2"></p>
-   <button class="btn pri wide" id="bReady">준비</button><button class="btn ghost" id="bLeave">나가기</button></div>
-  <div><p class="k" id="mapLbl">맵</p><div class="chars" id="maps2" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:4px 0 10px"></div><ul class="plist" id="lList"></ul><div class="row" id="aiRow"><button class="btn" id="bAddAI">AI 추가</button><button class="btn" id="bDelAI">AI 빼기</button></div>
-   <p class="note" id="lNote">모두 준비하면 3초 뒤 출발해요.</p></div>
+ <div class="card lpanel">
+  <div class="code"><b id="lCode">----</b><button class="btn" id="bCopy">초대하기</button></div>
+  <div class="chars pics" id="chars2"></div><p class="cdesc" id="cdesc2" hidden></p>
+  <p class="k" id="mapLbl">맵</p><div class="chars pics maps" id="maps2"></div>
+  <button class="btn pri wide" id="bReady">준비</button>
+  <div class="row three"><button class="btn" id="bAddAI">AI 추가</button><button class="btn" id="bDelAI">AI 빼기</button><button class="btn" id="bLeave">나가기</button></div>
+  <p class="note" id="lNote">모두 준비하면 3초 뒤 출발해요.</p>
  </div>
+ <div class="lside"><div class="lmap" id="lMap"></div><ul class="plist" id="lList"></ul></div>
 </section>
 
 <section class="scr" id="sOver" hidden>
@@ -200,7 +228,7 @@ input[readonly]{cursor:pointer}
  </div>
 </section>
 <section class="scr" id="sMap" hidden style="z-index:6;background:rgba(10,16,34,.55)">
- <div class="card"><p class="k">맵 선택</p><div class="chars" id="maps" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div><p class="cdesc" id="mdesc"></p>
+ <div class="card"><p class="k">맵 선택</p><div id="maps" class="chars pics maps big"></div><p class="cdesc" id="mdesc"></p>
   <div class="row"><button class="btn" id="mapCancel">취소</button><button class="btn pri" id="mapGo">출발</button></div></div>
 </section>
 <section class="scr" id="sPad" hidden style="z-index:7;background:rgba(10,16,34,.6)">
@@ -254,7 +282,7 @@ const MAPS=[
   cp:[[0,0],[140,0],[200,-30],[210,-90],[160,-120],[100,-100],[60,-140],[90,-200],[30,-250],[-70,-240],[-130,-190],[-110,-130],[-170,-90],[-180,-20],[-110,30],[-40,20]],
   fx:{pads:[[.07,0],[.63,-2],[.69,2],[.93,0]],jump:[.55],syrup:[[.22,.29]],donut:[[.36,3.6,0],[.86,3,1.7]]}}];
 let FX=null;const LAPS=3;let N=0,HW=7,WL=7.45,X,Z,RX,RZ,HD,minX,maxX,minZ,maxZ,CX=0,CZ=0,MS=1,curMap=-1,trackG=null,boxes=[],onTrackBuilt=null;
-let selMap=0;try{selMap=clamp(+(localStorage.getItem('dr-map')||0)|0,0,MAPS.length-1)}catch(e){}
+let selMap=0;
 const distTrack=(x,z)=>{let b=1e9;for(let i=0;i<N;i+=3){const d=(x-X[i])**2+(z-Z[i])**2;if(d<b)b=d}return Math.sqrt(b)};
 const boxTex=ctex(64,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#ff6bd6');gr.addColorStop(.5,'#ffd23f');gr.addColorStop(1,'#4fd1ff');g.fillStyle=gr;g.fillRect(0,0,w,h);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(3,3,w-6,h-6);g.fillStyle='#fff';g.font='700 42px "Black Han Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',w/2,h/2+2)});
 const boxG=new T3.BoxGeometry(1.3,1.3,1.3),boxM=new T3.MeshLambertMaterial({map:boxTex,emissive:0x553355,transparent:true,opacity:.92});
@@ -682,8 +710,8 @@ $('#bCreate').disabled=$('#bJoin').disabled=true;
  setNet(NET==='claude'?'온라인 준비 완료 — 방을 만들고 코드를 친구에게 알려주세요.':NET==='p2p'?'온라인 준비 완료 — 로그인 없이 링크로 같이 할 수 있어요.'+inv:'온라인 연결을 쓸 수 없어요. AI와 대결은 할 수 있어요.');
  $('#bCreate').disabled=$('#bJoin').disabled=NET==='none'})();
 function lobbyUI(ps){const ul=$('#lList');ul.textContent='';
- ps.forEach((p,i)=>{const li=document.createElement('li'),sw=document.createElement('span'),nm=document.createElement('span'),st=document.createElement('span');sw.className='sw';sw.style.background=PCSS[i%4];nm.className='nm';nm.textContent=p.pr.n+(p.mine?' (나)':'')+(i===0?' · 방장':'')+(p.peer.startsWith('~~b')?' · AI':'');st.className='st'+(p.pr.rdy?' ok':'');st.textContent=p.pr.rdy?'준비 완료':'대기';const ci=clamp((p.mine?myChi:num(p.pr.ch))|0,0,2),ct=document.createElement('span');ct.className='ct';ct.style.background=CHARS[ci].css;ct.textContent=CHARS[ci].n;li.append(sw,nm,ct,st);ul.append(li)});
- setT($('#bReady'),me.rdy?'준비 취소':'준비');$('#aiRow').hidden=!(ps[0]&&ps[0].mine);$('#maps2').querySelectorAll('.chip').forEach((b,k)=>b.classList.toggle('on',k===T.mp));setT($('#mapLbl'),ps[0]&&ps[0].mine?'맵 고르기':'맵 (방장이 골라요)')}
+ ps.forEach((p,i)=>{const li=document.createElement('li'),sw=document.createElement('span'),nm=document.createElement('span'),st=document.createElement('span');sw.className='sw';sw.style.background=PCSS[i%4];nm.className='nm';nm.textContent=p.pr.n+(p.mine?' (나)':'')+(i===0?' · 방장':'')+(p.peer.startsWith('~~b')?' · AI':'');st.className='st'+(p.pr.rdy?' ok':'');st.textContent=p.pr.rdy?'준비 완료':'대기';const ci=clamp((p.mine?myChi:num(p.pr.ch))|0,0,2),ct=document.createElement('span'),pi=document.createElement('img');pi.className='pi';pi.alt='';if(thumbs.ch[ci])pi.src=thumbs.ch[ci];ct.className='ct';ct.style.background=CHARS[ci].css;ct.textContent=CHARS[ci].n;li.append(sw,pi,nm,ct,st);ul.append(li)});
+ setT($('#bReady'),me.rdy?'준비 취소':'준비');const ish=!!(ps[0]&&ps[0].mine);$('#bAddAI').hidden=$('#bDelAI').hidden=!ish;$('#maps2').querySelectorAll('.chip').forEach((b,k)=>b.classList.toggle('on',k===T.mp));setT($('#mapLbl'),ps[0]&&ps[0].mine?'맵 고르기':'맵 (방장이 골라요)');{const m=MAPS[T.mp],key=m.n+m.lv;if($('#lMap')._v!==key){$('#lMap')._v=key;$('#lMap').textContent=m.n;const sm=document.createElement('small');sm.textContent=m.lv+' · '+m.d;$('#lMap').append(sm)}}}
 function overUI(){const r=T.res||[],myPeer=lastPs.find(p=>p.mine)?.peer,body=$('#oBody');body.textContent='';let pos=0;
  r.forEach((x,i)=>{const mine=x.peer===myPeer;if(mine)pos=i+1;const tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td'),c=document.createElement('td');
   a.className='p';a.textContent=i+1;a.style.color=PCSS[x.c];b.textContent=x.n+(mine?' (나)':'');if(mine)b.style.fontWeight='700';c.className='r num';
@@ -692,12 +720,23 @@ function overUI(){const r=T.res||[],myPeer=lastPs.find(p=>p.mine)?.peer,body=$('
  const myf=me.rid===T.rid?me.ft:0;let best=0;try{best=+localStorage.getItem('dr-best')||0}catch(e){}
  if(myf>0&&(!best||myf<best)){try{localStorage.setItem('dr-best',String(myf))}catch(e){}$('#oBest').textContent='개인 최고 기록 갱신 '+fmt(myf)}else $('#oBest').textContent=best?'개인 최고 기록 '+fmt(best):'';
  if(pos===1)sfx('win')}
-function buildChips(id){const el=$(id);el.textContent='';CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.style.setProperty('--c',c.css);const n=document.createElement('b'),sm=document.createElement('small');n.textContent=c.n;sm.textContent=c.type;b.append(n,sm);b.onclick=()=>{audioOn();setChar(i)};el.append(b)})}
+const thumbs=(()=>{const out={ch:[],mp:[]};
+ try{const r2=new T3.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r2.setPixelRatio(2);r2.setSize(80,68);r2.outputEncoding=T3.sRGBEncoding;const sc2=new T3.Scene();sc2.add(new T3.HemisphereLight(0xffffff,0x9a8f80,1.05));const dl=new T3.DirectionalLight(0xffffff,.7);dl.position.set(3,5,4);sc2.add(dl);
+  const c2=new T3.PerspectiveCamera(34,80/68,.1,50);c2.position.set(3.6,2.7,4.4);c2.lookAt(0,.95,0);
+  CHARS.forEach((c,i)=>{const k=makeKart(0,'',i);scene.remove(k.g);k.g.visible=true;k.g.rotation.y=.45;sc2.add(k.g);r2.render(sc2,c2);out.ch[i]=r2.domElement.toDataURL();sc2.remove(k.g)});r2.dispose();if(r2.forceContextLoss)r2.forceContextLoss()}catch(e){}
+ const TC=[{g:'#6cc04a',r:'#5a5e66',c:'#e53935',d:['#3f8f3a','#2f7a2f'],s:'#8ccbff'},{g:'#e3ab6c',r:'#5a5e66',c:'#ff7a1a',d:['#3f8f45','#a0623a'],s:'#ffb07a'},{g:'#ffd6e8',r:'#6b3b2a',c:'#ff5ca8',d:['#ff5ca8','#4fd1ff','#ffd23f'],s:'#ff9ad5'},{g:'#c99a63',r:'#4a5a70',c:'#ffd23f',d:['#e53935','#2f80ff','#ffd23f','#2fd27a'],s:'#f6dcb4'}];
+ MAPS.forEach((m,i)=>{const t=TC[m.th]||TC[0],cv2=document.createElement('canvas');cv2.width=192;cv2.height=120;const g=cv2.getContext('2d');g.fillStyle=t.g;g.fillRect(0,0,192,120);
+  const sp2=new T3.CatmullRomCurve3(m.cp.map(([x,z])=>new T3.Vector3(x,0,z)),true,'centripetal').getSpacedPoints(160);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of sp2){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);d=Math.max(d,p.z)}
+  const S=Math.min(170/(b-a),100/(d-c)),ox=96-(a+b)/2*S,oy=60-(c+d)/2*S;rs=50+i*13;for(let k=0;k<26;k++){g.fillStyle=t.d[k%t.d.length];const x=rnd()*192,y=rnd()*120;g.beginPath();g.arc(x,y,2+rnd()*3,0,6.28);g.fill()}
+  g.lineJoin='round';g.beginPath();sp2.forEach((p,k)=>{const x=ox+p.x*S,y=oy+p.z*S;k?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.strokeStyle=t.c;g.lineWidth=13;g.stroke();g.strokeStyle=t.r;g.lineWidth=9;g.stroke();
+  const p0=sp2[0];g.fillStyle='#fff';g.fillRect(ox+p0.x*S-3,oy+p0.z*S-6,6,12);out.mp[i]=cv2.toDataURL()});
+ return out})();
+function buildChips(id){const el=$(id);el.textContent='';CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.style.setProperty('--c',c.css);const n=document.createElement('b'),sm=document.createElement('small'),im=document.createElement('img');im.alt='';if(thumbs.ch[i])im.src=thumbs.ch[i];n.textContent=c.n;sm.textContent=c.type;b.append(im,n,sm);b.onclick=()=>{audioOn();setChar(i)};el.append(b)})}
 function setChar(i){myChi=i;try{localStorage.setItem('dr-char',String(i))}catch(e){}
  for(const id of['#chars','#chars2'])$(id).querySelectorAll('.chip').forEach((b,k)=>b.classList.toggle('on',k===i));
  const c=CHARS[i],txt=c.a+' · '+c.k+' — '+c.d;$('#cdesc').textContent=txt;$('#cdesc2').textContent=txt}
 buildChips('#chars');buildChips('#chars2');setChar(myChi);
-function buildMaps(id){const el=$(id);el.textContent='';MAPS.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.style.setProperty('--c',m.css);const n=document.createElement('b'),sm=document.createElement('small');n.textContent=m.n;sm.textContent=m.lv;b.append(n,sm);
+function buildMaps(id){const el=$(id);el.textContent='';MAPS.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.style.setProperty('--c',m.css);const n=document.createElement('b'),sm=document.createElement('small'),im=document.createElement('img');im.alt='';im.src=thumbs.mp[i];n.textContent=m.n;sm.textContent=m.lv;b.append(im,n,sm);
  b.onclick=()=>{audioOn();if(id==='#maps2'&&!(lastPs[0]&&lastPs[0].mine)){toast('맵은 방장이 골라요');return}setMap(i)};el.append(b)})}
 function setMap(i){selMap=i;try{localStorage.setItem('dr-map',String(i))}catch(e){}$('#maps').querySelectorAll('.chip').forEach((b,k)=>b.classList.toggle('on',k===i));$('#mdesc').textContent=MAPS[i].d}
 buildMaps('#maps');buildMaps('#maps2');setMap(selMap);
@@ -762,10 +801,10 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
  if(mode==='title'){showK=rebuild(showK,0,'',myChi);const i=40,px=X[i],pz=Z[i];showK.g.visible=true;showK.g.position.set(px,.02,pz);showK.g.rotation.y=HD[i]+Math.PI*.8+Math.sin(t*.7)*.9;
   cam.position.set(px-Math.sin(HD[i])*6.2,2.4,pz-Math.cos(HD[i])*6.2);cam.lookAt(px,.95,pz);cam.fov=baseFov-8;
   const w=cv.clientWidth,h=cv.clientHeight;if(document.body.classList.contains('land'))cam.setViewOffset(w,h,w*.22,-h*.16,w,h);else cam.setViewOffset(w,h,0,h*.08,w,h);cam.updateProjectionMatrix()}
- else if(mode==='room'&&T.ph==='lobby'){if(showK)showK.g.visible=false;if(cam.view&&cam.view.enabled)cam.clearViewOffset();
-  ps.slice(0,4).forEach((p,i)=>{const chi=clamp((p.mine?myChi:num(p.pr.ch))|0,0,2),nm=p.mine?'':p.pr.n;lobK[i]=rebuild(lobK[i],i%4,nm,chi);placeGrid(lobE,i);const k=lobK[i];k.g.visible=true;k.g.position.set(lobE.x,.02,lobE.z);k.g.rotation.y=lobE.h});
+ else if(mode==='room'&&T.ph==='lobby'){if(showK)showK.g.visible=false;
+  ps.slice(0,4).forEach((p,i)=>{const chi=clamp((p.mine?myChi:num(p.pr.ch))|0,0,2),nm=p.mine?'나':p.pr.n;lobK[i]=rebuild(lobK[i],i%4,nm,chi);placeGrid(lobE,i);const k=lobK[i];k.g.visible=true;k.g.position.set(lobE.x,.02,lobE.z);k.g.rotation.y=lobE.h});
   for(let i=ps.length;i<4;i++)if(lobK[i])lobK[i].g.visible=false;
-  placeGrid(lobE,0);const a=lobE.idx,b=(a-4+N)%N,cx=X[b],cz=Z[b],hh=HD[b];cam.position.set(cx+Math.sin(hh)*9+Math.cos(hh)*2.5,3.4,cz+Math.cos(hh)*9-Math.sin(hh)*2.5);cam.lookAt(cx,1,cz);cam.fov=baseFov;cam.updateProjectionMatrix()}
+  placeGrid(lobE,0);const a=lobE.idx,b=(a-4+N)%N,cx=X[b],cz=Z[b],hh=HD[b];cam.position.set(cx+Math.sin(hh)*14+Math.cos(hh)*3,4.6,cz+Math.cos(hh)*14-Math.sin(hh)*3);cam.lookAt(cx,1.2,cz);cam.fov=baseFov;const w=cv.clientWidth,h=cv.clientHeight;if(document.body.classList.contains('land'))cam.setViewOffset(w,h,-w*.2,-h*.12,w,h);else cam.clearViewOffset();cam.updateProjectionMatrix()}
  else{if(showK)showK.g.visible=false;if(cam.view&&cam.view.enabled)cam.clearViewOffset();for(const k of lobK)if(k)k.g.visible=false;
  let tgt=att[0].e;
  if(inRace)tgt=me;else if(spect){const lp=order(runners)[0];tgt=lp?(lp.rem?lp.rem.e:lp.bot||me):me}
