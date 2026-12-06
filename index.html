@@ -82,20 +82,32 @@ body.touch .keys{display:none}
 <style>
 #ctl{position:absolute;inset:0;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 body:not(.touch) #ctl{display:none}
+body:not(.touch) .tonly{display:none}
 #steer{position:absolute;left:0;bottom:0;width:48%;height:66%;pointer-events:auto;touch-action:none}
-.lg{position:absolute;left:calc(var(--sl) + 14px);bottom:max(12px,var(--sb));display:flex;gap:10px;pointer-events:none}
+.lg{position:absolute;display:flex;gap:10px;pointer-events:none;transform:translate(-50%,-50%) scale(var(--k,1))}
 .lg span{width:84px;height:84px;display:grid;place-items:center;border-radius:24px;border:2px solid rgba(255,255,255,.6);background:rgba(14,22,46,.45);font-size:30px;transition:transform .05s}
 .lg span.on{background:rgba(255,255,255,.55);color:#1b2550;transform:scale(.94)}
 #ctl button{pointer-events:auto;touch-action:none;border:2px solid rgba(255,255,255,.6);background:rgba(14,22,46,.45);color:#fff;font-weight:700;padding:0;-webkit-touch-callout:none}
-.rg{position:absolute;right:calc(var(--sr) + 14px);bottom:max(12px,var(--sb));display:grid;grid-template-columns:auto auto;gap:8px;align-items:end}
-.cb{width:66px;height:66px;border-radius:50%;font-size:13px;grid-column:1;grid-row:1;background:rgba(255,176,32,.6)!important}
-.cd{width:92px;height:92px;border-radius:50%;font-size:15px;grid-column:2;grid-row:1/span 2;background:rgba(47,128,255,.6)!important}
-.cbr{width:58px;height:58px;border-radius:50%;font-size:12px;grid-column:1;grid-row:2}
-#ctl button.on{filter:brightness(1.6);transform:scale(.95)}
+.rg{display:contents}
+#ctl .rg button{position:absolute;transform:translate(-50%,-50%) scale(var(--k,1))}
+#ctl .rg button.on{transform:translate(-50%,-50%) scale(calc(var(--k,1)*.95))}
+#ctl.edit{pointer-events:auto;background:rgba(10,16,34,.35);z-index:9}
+#ctl.edit #steer{pointer-events:none;background:rgba(255,255,255,.06);outline:2px dashed rgba(255,255,255,.25)}
+#ctl.edit .lg,#ctl.edit .rg button{pointer-events:auto;cursor:grab;outline:2px dashed rgba(255,255,255,.7);outline-offset:4px}
+#ctl.edit .sel{outline:3px solid #ffd23f!important}
+#edBar{position:absolute;left:50%;top:calc(var(--st) + 10px);transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;width:min(640px,94%);padding:8px 10px;border-radius:16px;background:rgba(14,22,46,.92);border:1px solid rgba(255,255,255,.25);pointer-events:auto;z-index:2}
+#edBar p{margin:0 4px;font-size:12px;color:#cfe0ff;flex-basis:100%;text-align:center}
+#ctl #edBar button{width:auto;height:34px;padding:0 12px;border-radius:10px;font-size:13px;position:static;transform:none}
+#ctl #edBar button.pri{background:#ffd23f!important;color:#1b2550;border-color:#ffd23f}
+.cb{width:66px;height:66px;border-radius:50%;font-size:13px;background:rgba(255,176,32,.6)!important}
+.cd{width:92px;height:92px;border-radius:50%;font-size:15px;background:rgba(47,128,255,.6)!important}
+.cbr{width:58px;height:58px;border-radius:50%;font-size:12px}
+#ctl button.on{filter:brightness(1.6)}
 </style>
 <div id="ctl" hidden>
- <div id="steer" aria-label="조향 영역"><div class="lg" id="lg"><span id="vL">◀</span><span id="vR">▶</span></div></div>
- <div class="rg"><button data-k="boost" class="cb">아이템</button><button data-k="drift" class="cd">드리프트</button><button data-k="brake" class="cbr">브레이크</button></div>
+ <div id="steer" aria-label="조향 영역"></div><div class="lg" id="lg" data-c="lg"><span id="vL">◀</span><span id="vR">▶</span></div>
+ <div class="rg"><button data-k="boost" data-c="boost" class="cb">아이템</button><button data-k="drift" data-c="drift" class="cd">드리프트</button><button data-k="brake" data-c="brake" class="cbr">브레이크</button></div>
+ <div id="edBar" hidden><p>버튼을 끌어서 옮기고, 고른 버튼의 크기를 바꿀 수 있어요</p><button id="edM">크기 −</button><button id="edP">크기 +</button><button id="edSw">좌우 바꾸기</button><button id="edR">초기화</button><button id="edOk" class="pri">완료</button></div>
 </div>
 
 <style>
@@ -194,6 +206,7 @@ input[readonly]{cursor:pointer}
   <div class="row"><button class="btn pri" id="bCreate">방 만들기</button><button class="btn" id="bSolo">AI와 대결</button></div>
   <div class="row join"><input id="iCode" maxlength="4" placeholder="방 코드" autocomplete="off" aria-label="방 코드"><button class="btn" id="bJoin">참가</button></div>
   <p class="note" id="net">온라인 연결 확인 중…</p>
+  <button class="btn wide tonly" id="tEdit" style="margin-top:8px">조작 위치 편집</button>
   <details><summary>조작법·아이템</summary><ul class="help">
    <li>가속은 자동. 코너에서 <b>방향 + 드리프트</b>, 떼면 순간 가속</li>
    <li>드리프트 게이지가 차면 <b>부스터</b> 획득</li>
@@ -228,7 +241,7 @@ input[readonly]{cursor:pointer}
   <div><p class="k">메뉴 — 온라인 경기는 멈추지 않아요</p>
    <button class="btn wide" id="mMusic">음악 끄기</button><button class="btn wide" id="mSfx">효과음 끄기</button></div>
   <div><ul class="help"><li>← → 조향 · ↓ 브레이크</li><li>Shift 드리프트 · Space 아이템</li></ul>
-   <button class="btn wide" id="mQuit">레이스 나가기</button><button class="btn pri wide" id="mClose">닫기</button></div>
+   <button class="btn wide tonly" id="mEdit">조작 위치 편집</button><button class="btn wide" id="mQuit">레이스 나가기</button><button class="btn pri wide" id="mClose">닫기</button></div>
  </div>
 </section>
 <section class="scr" id="sMap" hidden style="z-index:6;background:rgba(10,16,34,.55)">
@@ -672,12 +685,37 @@ const KM={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'brake'
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;audioOn();const k=KM[e.key];if(k){keys[k]=1;e.preventDefault()}if(e.key===' '||e.key==='Control'){if(!e.repeat)boostQ=true;e.preventDefault()}if(e.key==='Escape')toggleMenu()});
 addEventListener('keyup',e=>{const k=KM[e.key];if(k)keys[k]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;for(const k in btn)btn[k]=0});
-document.querySelectorAll('#ctl button').forEach(b=>{const k=b.dataset.k;
- b.addEventListener('pointerdown',e=>{audioOn();e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');if(k==='boost')boostQ=true;else btn[k]=1});
+document.querySelectorAll('#ctl button[data-k]').forEach(b=>{const k=b.dataset.k;
+ b.addEventListener('pointerdown',e=>{if(editing)return;audioOn();e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');if(k==='boost')boostQ=true;else btn[k]=1});
  const up=()=>{b.classList.remove('on');if(k!=='boost')btn[k]=0};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)});
-const steerEl=$('#steer'),lgEl=$('#lg'),vL=$('#vL'),vR=$('#vR');let steerPtr=null;
+const steerEl=$('#steer'),lgEl=$('#lg'),vL=$('#vL'),vR=$('#vR'),ctlEl=$('#ctl');let steerPtr=null,editing=false;
+/* 조작 위치 자유 배치 (좌표 = 화면 비율, k = 크기) */
+const stW=()=>document.body.classList.contains('rot')?[innerHeight,innerWidth]:[innerWidth,innerHeight];
+const CTL_DEF=()=>{const [W,H]=stW(),cs=getComputedStyle(document.documentElement),px=v=>parseFloat(cs.getPropertyValue(v))||0,sl=px('--sl'),sr=px('--sr'),sb=Math.max(12,px('--sb'));
+ return{lg:{x:(sl+14+89)/W,y:(H-sb-42)/H,k:1},drift:{x:(W-sr-14-46)/W,y:(H-sb-46)/H,k:1},boost:{x:(W-sr-14-92-8-33)/W,y:(H-sb-58-8-33)/H,k:1},brake:{x:(W-sr-14-92-8-33)/W,y:(H-sb-29)/H,k:1}}};
+let CL=null;try{CL=JSON.parse(localStorage.getItem('dr-ctl')||'null')}catch(e){}
+const ctlNodes=()=>[...ctlEl.querySelectorAll('[data-c]')];
+function applyCtl(){const CC=(CL&&CL.lg)?CL:CTL_DEF();for(const el of ctlNodes()){const c=CC[el.dataset.c];el.style.left=(c.x*100)+'%';el.style.top=(c.y*100)+'%';el.style.setProperty('--k',c.k)}
+ const L=CC.lg,right=L.x>.5;steerEl.style.left=right?'50%':'0';steerEl.style.width='50%';const h=.7,top=clamp(L.y-h/2-.1,0,1-h);steerEl.style.top=(top*100)+'%';steerEl.style.height=(h*100)+'%';steerEl.style.bottom='auto'}
+const saveCtl=()=>{try{localStorage.setItem('dr-ctl',JSON.stringify(CL))}catch(e){}};
+let edSel='lg',edDrag=null;
+function edPick(el){edSel=el.dataset.c;ctlNodes().forEach(n=>n.classList.toggle('sel',n===el))}
+for(const el of ctlNodes()){el.addEventListener('pointerdown',e=>{if(!editing)return;e.preventDefault();e.stopPropagation();edPick(el);const p=toLocal(e),c=CL[el.dataset.c];edDrag={id:e.pointerId,el,ox:p.x-c.x*ctlEl.clientWidth,oy:p.y-c.y*ctlEl.clientHeight};try{el.setPointerCapture(e.pointerId)}catch(_){}},true)}
+ctlEl.addEventListener('pointermove',e=>{if(!editing||!edDrag||e.pointerId!==edDrag.id)return;const p=toLocal(e),c=CL[edDrag.el.dataset.c];c.x=clamp((p.x-edDrag.ox)/ctlEl.clientWidth,.06,.94);c.y=clamp((p.y-edDrag.oy)/ctlEl.clientHeight,.2,.88);applyCtl()},true);
+for(const ev of['pointerup','pointercancel'])ctlEl.addEventListener(ev,e=>{if(edDrag&&e.pointerId===edDrag.id)edDrag=null},true);
+let edBack=null;const tapBtn=(el,fn)=>{el.addEventListener('pointerdown',e=>{e.stopPropagation()});el.addEventListener('pointerup',e=>{e.stopPropagation();fn()})};
+function openEdit(back){editing=true;if(!(CL&&CL.lg))CL=CTL_DEF();edBack=back;applyCtl();ctlEl.hidden=false;ctlEl.classList.add('edit');$('#edBar').hidden=false;edPick(lgEl)}
+function closeEdit(){editing=false;edDrag=null;saveCtl();ctlEl.classList.remove('edit');$('#edBar').hidden=true;ctlNodes().forEach(n=>n.classList.remove('sel'));if(edBack)edBack()}
+tapBtn($('#edM'),()=>{const c=CL[edSel];c.k=Math.max(.6,+(c.k-.1).toFixed(2));applyCtl()});
+tapBtn($('#edP'),()=>{const c=CL[edSel];c.k=Math.min(1.6,+(c.k+.1).toFixed(2));applyCtl()});
+tapBtn($('#edSw'),()=>{for(const k in CL)CL[k].x=1-CL[k].x;applyCtl()});
+tapBtn($('#edR'),()=>{CL=CTL_DEF();applyCtl()});
+tapBtn($('#edOk'),closeEdit);
+$('#tEdit').onclick=()=>openEdit(null);
+$('#mEdit').onclick=()=>{$('#sMenu').hidden=true;openEdit(()=>{$('#sMenu').hidden=false})};
+addEventListener('resize',()=>setTimeout(applyCtl,60));setTimeout(applyCtl,0);
 const toLocal=e=>document.body.classList.contains('rot')?{x:e.clientY,y:innerWidth-e.clientX}:{x:e.clientX,y:e.clientY};
-function updSteer(e){const p=toLocal(e),div=lgEl.offsetLeft+lgEl.offsetWidth/2,left=p.x<div;btn.l=left?1:0;btn.r=left?0:1;vL.classList.toggle('on',left);vR.classList.toggle('on',!left)}
+function updSteer(e){if(editing)return;const p=toLocal(e),div=((CL&&CL.lg)?CL.lg:CTL_DEF().lg).x*ctlEl.clientWidth,left=p.x<div;btn.l=left?1:0;btn.r=left?0:1;vL.classList.toggle('on',left);vR.classList.toggle('on',!left)}
 function endSteer(){steerPtr=null;btn.l=btn.r=0;vL.classList.remove('on');vR.classList.remove('on')}
 steerEl.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();steerPtr=e.pointerId;try{steerEl.setPointerCapture(e.pointerId)}catch(_){}updSteer(e)});
 steerEl.addEventListener('pointermove',e=>{if(e.pointerId===steerPtr)updSteer(e)});
@@ -964,8 +1002,8 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/
  {const tgD=mode!=='title'&&!(mode==='room'&&T.ph==='lobby')?dkT:0;darkF+=(tgD-darkF)*Math.min(1,dt*3);hemi.intensity=.95*(1-.85*darkF);sunL.intensity=.8*(1-.92*darkF);scene.fog.color.copy(fogBase).lerp(DARKC,darkF);scene.fog.near=140-134*darkF;scene.fog.far=460-385*darkF;hlM.opacity=.9*darkF}fxShake=Math.max(0,fxShake-dt);
  if(eng){const on=inRace&&sfxOn,v=Math.hypot(me.vx,me.vz);eng.eg.gain.value=on?.045:0;eng.o1.frequency.value=50+v*3.4;eng.o2.frequency.value=75+v*5.1;scr.gain.value=on&&me.drift&&v>8?.05:0}
  const showHud=mode!=='title'&&(T.ph==='cd'||T.ph==='run');
- $('#hud').hidden=!showHud;$('#ctl').hidden=!(mode!=='title'&&running&&!me.ft);$('#spec').hidden=!spect;
- $('#sTitle').hidden=mode!=='title';$('#menuBtn').hidden=!showHud;$('#sLobby').hidden=!(mode==='room'&&T.ph==='lobby');$('#sOver').hidden=!(mode!=='title'&&T.ph==='over');
+ $('#hud').hidden=!showHud;$('#ctl').hidden=!(editing||(mode!=='title'&&running&&!me.ft));$('#spec').hidden=!spect;
+ $('#sTitle').hidden=editing||mode!=='title';$('#menuBtn').hidden=!showHud;$('#sLobby').hidden=!(mode==='room'&&T.ph==='lobby');$('#sOver').hidden=!(mode!=='title'&&T.ph==='over');
  if(mode!=='title'&&T.ph==='over'&&T.res&&overFor!==T.rid){overFor=T.rid;overUI()}
  if(T.ph==='over'){if(mode==='room'&&amHost()){const oth=ps.filter(p=>!p.mine&&!p.peer.startsWith('~~b')),okN=oth.filter(p=>p.pr.rdy).length;setT($('#bAgain'),okN===oth.length?'다시 시작하기':'준비 기다리는 중 '+okN+'/'+oth.length);$('#bAgain').classList.toggle('wait',okN<oth.length)}else{setT($('#bAgain'),mode==='room'?(me.rdy?'준비 완료 · 취소':'다시 달리기 준비'):'다시 달리기');$('#bAgain').classList.remove('wait')}}
  if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('#banner').textContent=''}
